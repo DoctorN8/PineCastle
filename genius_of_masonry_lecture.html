@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="slides-format" content="viewport" />
+  <title>Genius of Masonry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg: #0b1220;
+      --color-bg-deep: #070d18;
+      --color-surface: #172033;
+      --color-text: #f5f1e8;
+      --color-text-secondary: #d9d1c2;
+      --color-text-muted: #a89f90;
+      --color-accent-1: #c9a84c;
+      --color-accent-2: #e8d5b5;
+      --color-accent-3: #8b6914;
+      --color-glass-bg: rgba(255,255,255,0.06);
+      --color-glass-border: rgba(255,255,255,0.1);
+      --color-vignette: rgba(0,0,0,0.38);
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Source Sans 3', sans-serif;
+    }
+  </style>
+  <style>
+    :root { --color-bg: #0b1220; --color-text: #f5f1e8; --glow-color-rgb: 201,168,76; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { background: var(--color-bg); margin: 0; }
+    body { font-family: var(--font-body); color: var(--color-text); overflow: hidden; height: 100vh; width: 100vw; font-weight: 500; }
+    .deck { width: 100vw; height: 100vh; position: relative; }
+    .slide { position: absolute; inset: 0; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.96); transition: opacity .7s ease, transform .7s ease; pointer-events: none; overflow: hidden; }
+    .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+    .slide > .content { position: relative; z-index: 2; width: 100%; max-width: 1180px; padding: clamp(1.5rem, 4vw, 3.5rem); }
+    .nav-controls { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; z-index: 100; background: var(--color-glass-bg); backdrop-filter: blur(12px); padding: 10px 24px; border-radius: 999px; border: 1px solid var(--color-glass-border); }
+    .nav-btn { width: 40px; height: 40px; border: none; background: var(--color-glass-bg); color: var(--color-accent-1); border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .slide-dots { display: flex; gap: 8px; }
+    .slide-dots .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--color-glass-border); cursor: pointer; transition: transform .3s, background .3s; }
+    .slide-dots .dot.active { background: var(--color-accent-1); transform: scale(1.25); }
+    .slide-counter { font-size: .85rem; color: var(--color-text-muted); min-width: 44px; text-align: center; }
+    .reveal { opacity: 0; transform: translateY(20px); }
+    .gradient-mesh { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(88px); animation: float-slow 12s ease-in-out infinite; }
+    .blob:nth-child(2) { animation: float-drift 16s ease-in-out infinite; }
+    .blob:nth-child(3) { animation: float-slow 20s ease-in-out infinite reverse; }
+    @keyframes float-slow { 0% { transform: translate(0,0) scale(1);} 25% { transform: translate(55px,-40px) scale(1.1);} 50% { transform: translate(-35px,35px) scale(.92);} 75% { transform: translate(45px,20px) scale(1.05);} 100% { transform: translate(0,0) scale(1);} }
+    @keyframes float-drift { 0% { transform: translate(0,0) scale(1) rotate(0deg);} 33% { transform: translate(-40px,-55px) scale(1.12) rotate(2deg);} 66% { transform: translate(35px,28px) scale(.9) rotate(-2deg);} 100% { transform: translate(0,0) scale(1) rotate(0deg);} }
+    @keyframes float { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-12px);} }
+    .slide::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-repeat:repeat; background-size:256px 256px; opacity:.03; mix-blend-mode:overlay; }
+    .slide::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at center, transparent 48%, var(--color-vignette) 100%); }
+    .mouse-spotlight { position:fixed; inset:0; z-index:99; pointer-events:none; }
+    .glass { background: var(--color-glass-bg); border: 1px solid var(--color-glass-border); backdrop-filter: blur(14px); }
+    .section-kicker { letter-spacing: .24em; text-transform: uppercase; color: var(--color-text-muted); font-size: .78rem; font-weight: 700; }
+    .quote-card { border-left: 4px solid var(--color-accent-1); }
+    .theme-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+    .theme-grid .glass { min-height: 170px; }
+    .timeline { position: relative; display:grid; gap: 1.1rem; margin-top: 1.5rem; }
+    .timeline::before { content:''; position:absolute; left: 11px; top: 10px; bottom: 10px; width:2px; background: linear-gradient(to bottom, var(--color-accent-1), var(--color-accent-2)); opacity:.85; }
+    .timeline-item { position:relative; padding-left: 2.5rem; }
+    .timeline-item::before { content:''; position:absolute; left:4px; top:.32rem; width:16px; height:16px; border-radius:50%; background: var(--color-accent-1); box-shadow:0 0 0 4px rgba(201,168,76,.18), 0 0 18px rgba(201,168,76,.4); }
+    .audio-chip { display:inline-flex; align-items:center; gap:.45rem; padding:.45rem .8rem; border-radius:999px; border:1px solid rgba(201,168,76,.35); background:rgba(201,168,76,.12); color:#f4e8c3; font-size:.95rem; }
+    .metric-card h3 { font-family: var(--font-display); font-size: 2rem; margin: 0; color: var(--color-accent-2); font-weight: 800; }
+    .hero-emoji { font-size: 108px; margin-bottom: 1rem; animation: float 3.2s ease-in-out infinite; }
+    .deco-shape { position:absolute; border-radius:999px; filter: blur(1px); opacity:.12; z-index:1; pointer-events:none; }
+    .slide-1 .content, .slide-13 .content { text-align:center; }
+  </style>
+</head>
+<body>
+<div class="mouse-spotlight"></div>
+<div class="deck">
+
+  <div class="slide slide-1 active" data-slide="1">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:520px;height:520px;top:-120px;right:-120px;background:var(--color-accent-1);opacity:.16;"></div>
+      <div class="blob" style="width:320px;height:320px;bottom:-80px;left:-60px;background:var(--color-accent-2);opacity:.12;"></div>
+      <div class="blob" style="width:220px;height:220px;top:42%;left:14%;background:var(--color-accent-3);opacity:.1;"></div>
+    </div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+    <div class="content">
+      <img src="images/cover_front_web_resolution (1).png" alt="Genius of Masonry" style="max-width:200px;height:auto;margin:0 auto 1rem auto;display:block;animation:float 3.2s ease-in-out infinite;" />
+      <p class="section-kicker reveal">Live lecture presentation</p>
+      <h1 class="font-display text-[clamp(2.8rem,6vw,5rem)] font-black tracking-tight mb-4 reveal bg-linear-to-br from-accent-1 via-accent-2 to-accent-1 bg-clip-text text-transparent">Genius of Masonry</h1>
+      <p class="text-[clamp(1rem,1.7vw,1.4rem)] text-text-secondary max-w-[850px] mx-auto reveal">The Preservation of Masonic Tradition in the Songs of the Freemasons</p>
+      <p class="text-[1rem] text-text-muted mt-5 reveal">W∴B∴ Nathan St. Pierre, PhD</p>
+    </div>
+  </div>
+
+  <div class="slide slide-2" data-slide="2">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:360px;height:360px;top:-70px;right:-70px;background:var(--color-accent-1);opacity:.08"></div>
+      <div class="blob" style="width:280px;height:280px;bottom:-60px;left:-40px;background:var(--color-accent-2);opacity:.07"></div>
+    </div>
+    <div class="content">
+      <p class="section-kicker reveal">Opening problem</p>
+      <h2 class="font-display text-[clamp(2.1rem,4.5vw,3.2rem)] font-bold mb-8 reveal">A Persistent Puzzle</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+        <div class="glass rounded-3xl p-7 reveal">
+          <img src="images/organist.webp" alt="Place of honor" style="width:80px;height:80px;object-fit:cover;margin:0 auto 1rem;display:block;border-radius:8px;" />
+          <h3 class="text-xl font-semibold mb-2">Place of honor</h3>
+          <p class="text-text-secondary text-[1.05rem]">Music once held a recognized and honored place within the fraternity's culture and philosophy.</p>
+        </div>
+        <div class="glass rounded-3xl p-7 reveal">
+          <img src="images/broken column 1.png" alt="Present absence" style="width:80px;height:80px;object-fit:cover;margin:0 auto 1rem;display:block;border-radius:8px;" />
+          <h3 class="text-xl font-semibold mb-2">Present absence</h3>
+          <p class="text-text-secondary text-[1.05rem]">In many lodges today, singing is marginal, occasional, or absent altogether.</p>
+        </div>
+        <div class="glass rounded-3xl p-7 reveal">
+          <img src="images/treasurer.webp" alt="Central question" style="width:80px;height:80px;object-fit:cover;margin:0 auto 1rem;display:block;border-radius:8px;" />
+          <h3 class="text-xl font-semibold mb-2">Central question</h3>
+          <p class="text-text-secondary text-[1.05rem]">If song once was central to the Craft, why is it now so often treated as superfluous?</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-3" data-slide="3">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:420px;height:420px;top:-100px;left:-80px;background:var(--color-accent-3);opacity:.09"></div>
+      <div class="blob" style="width:260px;height:260px;bottom:-70px;right:-30px;background:var(--color-accent-2);opacity:.07"></div>
+    </div>
+    <div class="content">
+      <p class="section-kicker reveal">Thesis</p>
+      <h2 class="font-display text-[clamp(2.1rem,4.5vw,3.2rem)] font-bold mb-7 reveal">Core Argument</h2>
+      <div class="glass quote-card rounded-3xl p-8 reveal max-w-[980px]">
+        <p class="text-[1.45rem] leading-[1.5] text-text">“the song material of the eighteenth-century Freemasons served as a repository for a genuinely invented tradition through which these Masons preserved their most important ideals, legends, values, and philosophy.”</p>
+      </div>
+      <p class="text-text-secondary text-[1.1rem] mt-6 reveal">Songs did cultural work, not merely decorative work.</p>
+    </div>
+  </div>
+
+ <!-- SLIDE 4 -->
+  <div class="slide slide-4" data-slide="4">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:340px;height:340px;top:-60px;right:8%;background:var(--color-accent-1);opacity:.08"></div>
+      <div class="blob" style="width:240px;height:240px;bottom:-50px;left:4%;background:var(--color-accent-2);opacity:.06"></div>
+    </div>
+    <div class="content pb-28">
+      <p class="section-kicker reveal">Foundational sources</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-8 reveal">Why Music Mattered</h2>
+      
+      <!-- Responsive 3-Column Grid Layout -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+        
+        <!-- Source 1: Halliwell MS -->
+        <div class="glass rounded-3xl p-8 reveal">
+          <p class="section-kicker mb-3">Halliwell MS (c.1390)</p>
+          
+          <!-- Quote -->
+          <p class="font-display italic text-[1.18rem] text-accent-1 leading-8 mb-4">
+            “Rethoryk metryth with orne speche amonge,<br>
+            And musyke hyt ys a swete song;”
+          </p>
+          
+          <hr class="border-t border-glass-border my-4" />
+          
+          <!-- Explanation -->
+          <p class="text-[1.18rem] text-text-secondary leading-8">
+            As the oldest surviving text of the Craft, the poem anchors <em>Musica</em> as the fourth science long before the transition to "speculative" Masonry.
+          </p>
+        </div>
+
+        <!-- Source 2: Cooke MS -->
+        <div class="glass rounded-3xl p-8 reveal">
+          <p class="section-kicker mb-3">Cooke MS (c.1450)</p>
+          
+          <!-- Quote -->
+          <p class="font-display italic text-[1.18rem] text-accent-1 leading-8 mb-4">
+            "Musik that techith a man the crafte of song in notys of voys and organ & trompe and harp and all othur pteynyng to hem."
+          </p>
+          
+          <hr class="border-t border-glass-border my-4" />
+          
+          <!-- Explanation -->
+          <p class="text-[1.18rem] text-text-secondary leading-8">
+            Naming <em>Musik</em> explicitly among the disciplines of the Craft, this manuscript firmly anchors song within the early intellectual and ritual world of Masonry.
+          </p>
+        </div>
+        
+        <!-- Source 3: Cole -->
+        <div class="glass rounded-3xl p-8 reveal">
+          <p class="section-kicker mb-3">Cole, 1728</p>
+          
+          <!-- Quote -->
+          <p class="font-display italic text-[1.18rem] text-accent-1 leading-8 mb-4">
+            "The Sixth Science is called Musick which teacheth yͤ Proportions Harmony & Discords of Sounds &c. which qualifies a man in the art of singing..."
+          </p>
+          
+          <hr class="border-t border-glass-border my-4" />
+          
+          <!-- Explanation -->
+          <p class="text-[1.18rem] text-text-secondary leading-8">
+            Cole frames music as harmony and proportion that in practice “qualifies a man in the art of singing.”
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-5" data-slide="5">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:360px;height:360px;top:-70px;left:-50px;background:var(--color-accent-1);opacity:.07"></div>
+      <div class="blob" style="width:260px;height:260px;bottom:-70px;right:-40px;background:var(--color-accent-3);opacity:.07"></div>
+    </div>
+    <div class="content">
+      <p class="section-kicker reveal">Interpretive framework</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">Three-Part Lens</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass rounded-3xl p-7 reveal metric-card">
+          <p class="section-kicker mb-2">Nettl</p>
+          <h3>Music as culture</h3>
+          <p class="text-text-secondary mt-3">Songs reveal central values by showing the relationship between music and the people who make it.</p>
+        </div>
+        <div class="glass rounded-3xl p-7 reveal metric-card">
+          <p class="section-kicker mb-2">Lomax</p>
+          <h3>Shared communication</h3>
+          <p class="text-text-secondary mt-3">Redundancy, memory, and communal singing preserve cultural knowledge across time.</p>
+        </div>
+        <div class="glass rounded-3xl p-7 reveal metric-card">
+          <p class="section-kicker mb-2">Hobsbawm</p>
+          <h3>Invented tradition</h3>
+          <p class="text-text-secondary mt-3">Constructed traditions can still be durable, meaningful, and socially powerful.</p>
+        </div>
+      </div>
+      <div class="glass rounded-3xl p-6 mt-6 reveal">
+        <p class="text-[1.1rem] text-text-secondary">A study of Masonic songs, therefore, is a study of Masonic culture.</p>
+      </div>
+    </div>
+  </div>
+
+ <!-- SLIDE 6 -->
+  <div class="slide slide-6" data-slide="6">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:330px;height:330px;top:-70px;right:-60px;background:var(--color-accent-2);opacity:.08"></div>
+      <div class="blob" style="width:240px;height:240px;bottom:-50px;left:-20px;background:var(--color-accent-1);opacity:.06"></div>
+    </div>
+    <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;"></canvas>
+    
+    <div class="content pb-24">
+      <p class="section-kicker reveal">Historical setting</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-10 reveal">From Charges to Grand Lodges</h2>
+      
+      <!-- Horizontal Timeline Container -->
+      <div class="relative max-w-[1100px] mx-auto mt-6">
+        
+        <!-- Continuous Horizontal Line across desktop views -->
+        <div class="hidden md:block absolute top-2 left-4 right-4 h-[2px] bg-accent-2/20 z-0"></div>
+        
+        <!-- Responsive Grid for Timeline Steps -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8 relative z-10">
+          
+          <!-- Era 1: The Old Charges -->
+          <div class="reveal">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-4 h-4 rounded-full bg-accent-2 border-4 border-[#0b0f19] shadow-[0_0_10px_rgba(var(--color-accent-2),0.5)]"></div>
+              <p class="text-accent-2 font-semibold text-sm">c. 1385–1450</p>
+            </div>
+            <div class="bg-glass border border-glass-border rounded-2xl p-4">
+              <p class="text-text font-medium text-sm mb-1">The Operative Era</p>
+              <p class="text-text-secondary text-[0.95rem] leading-relaxed">The Halliwell (c.1390) and Cooke (c.1450) manuscripts anchor music within the early traditional and educational framework of the Craft.</p>
+            </div>
+          </div>
+          
+          <!-- Era 2: Grand Lodge Foundation -->
+          <div class="reveal">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-4 h-4 rounded-full bg-accent-2 border-4 border-[#0b0f19]"></div>
+              <p class="text-accent-2 font-semibold text-sm">1717–1723</p>
+            </div>
+            <div class="bg-glass border border-glass-border rounded-2xl p-4">
+              <p class="text-text font-medium text-sm mb-1">Grand Lodge Identity</p>
+              <p class="text-text-secondary text-[0.95rem] leading-relaxed">Four London lodges unite in 1717. In 1723, Anderson's <em>Constitutions</em> incurs high printing costs to engrave four (4) songs, cementing music's vital administrative role.</p>
+            </div>
+          </div>
+          
+          <!-- Era 3: The Antients Expansion -->
+          <div class="reveal">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-4 h-4 rounded-full bg-accent-2 border-4 border-[#0b0f19]"></div>
+              <p class="text-accent-2 font-semibold text-sm">1751–1756</p>
+            </div>
+            <div class="bg-glass border border-glass-border rounded-2xl p-4">
+              <p class="text-text font-medium text-sm mb-1">Rival Traditions</p>
+              <p class="text-text-secondary text-[0.95rem] leading-relaxed">The Antients form in 1751. Laurence Dermott’s 1756 <em>Ahiman Rezon</em> text explicitly dedicates a massive, prominent portion of their constitution to song culture.</p>
+            </div>
+          </div>
+
+          <!-- Era 4: The Union -->
+          <div class="reveal">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-4 h-4 rounded-full bg-accent-2 border-4 border-[#0b0f19]"></div>
+              <p class="text-accent-2 font-semibold text-sm">1813 & Beyond</p>
+            </div>
+            <div class="bg-glass border border-glass-border rounded-2xl p-4">
+              <p class="text-text font-medium text-sm mb-1">The Unified Record</p>
+              <p class="text-text-secondary text-[0.95rem] leading-relaxed">The Antients and Moderns unite in 1813. While governance structuralizes, the robust, historic 18th-century song culture has already left an indelible record.</p>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7 -->
+  <div class="slide slide-7" data-slide="7">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:350px;height:350px;top:-80px;left:5%;background:var(--color-accent-3);opacity:.08"></div>
+      <div class="blob" style="width:260px;height:260px;bottom:-60px;right:4%;background:var(--color-accent-2);opacity:.06"></div>
+    </div>
+    <div class="content pb-24">
+      <p class="section-kicker reveal">Transmission</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">How Songs Survived</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        
+        <!-- Column 1: Oral Endurance -->
+        <div class="glass rounded-3xl p-7 reveal">
+          <h3 class="text-xl font-semibold mb-3">Oral endurance</h3>
+          <ul class="list-disc pl-5 text-text-secondary text-[1.05rem] leading-7 space-y-2">
+            <li>Songs belong to oral tradition even when they are preserved in print.</li>
+            <li>Performance is ephemeral; the written song can endure and circulate.</li>
+            <li>Within oral tradition, unmemorable songs tend to disappear.</li>
+          </ul>
+        </div>
+        
+        <!-- Column 2: Contrafactum -->
+        <div class="glass rounded-3xl p-7 reveal">
+          <h3 class="text-xl font-semibold mb-3">Contrafactum</h3>
+          <ul class="list-disc pl-5 text-text-secondary text-[1.05rem] leading-7 space-y-2">
+            <li>New Masonic texts were often fitted to familiar theatrical or popular tunes.</li>
+            <li>That made the songs immediately performable and easier to remember.</li>
+            <li>Accessibility was part of preservation.</li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Standalone Image Card -->
+        <div class="glass rounded-3xl p-4 reveal flex items-center justify-center min-h-[220px]">
+          <div class="w-full h-full overflow-hidden rounded-2xl border border-glass-border bg-[#0b0f19]/30 p-1 flex items-center justify-center">
+            <img 
+              src="images/Screenshot 2026-07-01 100858.jpg" 
+              alt="Masonic song text with familiar tune indication" 
+              class="w-full h-full object-contain max-h-[240px] rounded-xl"
+            />
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+ <!-- SLIDE 8 -->
+  <div class="slide slide-8" data-slide="8">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:370px;height:370px;top:-90px;right:-40px;background:var(--color-accent-1);opacity:.08"></div>
+      <div class="blob" style="width:220px;height:220px;bottom:-40px;left:8%;background:var(--color-accent-3);opacity:.07"></div>
+    </div>
+    <div class="content pb-24">
+      <p class="section-kicker reveal">Performance context</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">Songs in the Lodge</h2>
+      
+      <div class="glass quote-card rounded-3xl p-8 reveal max-w-[980px]">
+        <p class="text-[1.42rem] leading-[1.55] text-text">“To be sung when all grave Business is over, and with the MASTER’S Leave.”</p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-7">
+        <div class="glass rounded-3xl p-6 reveal">
+          <h3 class="text-lg font-semibold mb-2">After labor</h3>
+          <p class="text-text-secondary">Songs followed ritual, lecture, and formal lodge business.</p>
+        </div>
+        <div class="glass rounded-3xl p-6 reveal">
+          <h3 class="text-lg font-semibold mb-2">At table</h3>
+          <p class="text-text-secondary">Songs and toasts were integrated into the lodge meal and harmony.</p>
+        </div>
+        <div class="glass rounded-3xl p-6 reveal">
+          <h3 class="text-lg font-semibold mb-2">As education</h3>
+          <p class="text-text-secondary">Repeated singing reinforced memory, identity, and shared doctrine.</p>
+        </div>
+      </div>
+      
+      <!-- Interactive Audio Integration -->
+      <div class="mt-6 reveal flex flex-col sm:flex-row sm:items-center gap-4">
+        <div class="audio-chip flex items-center gap-3 bg-glass border border-glass-border px-4 py-2.5 rounded-full text-sm max-w-max">
+          <span class="text-accent-1">🎵</span>
+          <span class="font-medium">Audio Example: James Anderson's "The Master's Song"</span>
+        </div>
+        <audio 
+          controls 
+          src="songs/Master's Song, The.m4a" 
+          class="h-9 w-full max-w-[300px] opacity-80 hover:opacity-100 transition-opacity"
+        >
+          Your browser does not support the audio element.
+        </audio>
+      </div>
+      
+    </div>
+  </div>
+
+  <div class="slide slide-9" data-slide="9">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:390px;height:390px;top:-80px;left:-50px;background:var(--color-accent-1);opacity:.09"></div>
+      <div class="blob" style="width:240px;height:240px;bottom:-50px;right:-10px;background:var(--color-accent-2);opacity:.07"></div>
+    </div>
+    <div class="content">
+      <p class="section-kicker reveal">Antient emphasis</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-6 reveal">Dermott: “Hinder Not Music”</h2>
+      <div class="grid grid-cols-1 md:grid-cols-[1.15fr_.85fr] gap-6 items-stretch">
+        <div class="glass rounded-3xl p-8 reveal">
+          <p class="text-[1.12rem] leading-8 text-text-secondary mb-4">In <em>Ahiman Rezon</em> (1756), Laurence Dermott recounts a dream in which the High Priest rebukes his attempt to write an elaborate Masonic history and points instead to what is most useful to preserve.</p>
+          <p class="text-[1.12rem] leading-8 text-text-secondary">Dermott then asks “whether Songs were to be introduced.”</p>
+        </div>
+        <div class="glass quote-card rounded-3xl p-8 reveal flex flex-col justify-center">
+          <p class="text-[1.28rem] leading-[1.55] text-text">“When thou has done all thy Duty, sit down, that thou mayst be merry with them … and hinder not Music.”</p>
+        </div>
+      </div>
+      <div class="glass rounded-3xl p-6 mt-6 reveal"><p class="text-[1.1rem] text-text-secondary">For the Antients, song was not an optional ornament, but part of the proper continuation of Masonic tradition.</p></div>
+    </div>
+  </div>
+
+  <div class="slide slide-10" data-slide="10">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:350px;height:350px;top:-65px;right:2%;background:var(--color-accent-3);opacity:.08"></div>
+      <div class="blob" style="width:260px;height:260px;bottom:-55px;left:2%;background:var(--color-accent-2);opacity:.07"></div>
+    </div>
+    <div class="content">
+      <p class="section-kicker reveal">Functional range</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">What Kinds of Songs?</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass rounded-3xl p-7 reveal"><h3 class="text-xl font-semibold mb-2">Functional</h3><p class="text-text-secondary">Songs that accompany lodge activity and degree-related moments.</p></div>
+        <div class="glass rounded-3xl p-7 reveal"><h3 class="text-xl font-semibold mb-2">Convivial</h3><p class="text-text-secondary">Songs that shape fellowship, festivity, and orderly social pleasure.</p></div>
+        <div class="glass rounded-3xl p-7 reveal"><h3 class="text-xl font-semibold mb-2">Internally edifying</h3><p class="text-text-secondary">Songs that praise Masonic virtues, symbols, and ethical ideals.</p></div>
+        <div class="glass rounded-3xl p-7 reveal"><h3 class="text-xl font-semibold mb-2">Externally demarcating</h3><p class="text-text-secondary">Songs that answer critics and distinguish the fraternity from outsiders.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11 -->
+  <div class="slide slide-11" data-slide="11">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:330px;height:330px;top:-70px;left:-20px;background:var(--color-accent-1);opacity:.07"></div>
+      <div class="blob" style="width:250px;height:250px;bottom:-60px;right:-20px;background:var(--color-accent-2);opacity:.07"></div>
+    </div>
+    <div class="content pb-24">
+      <p class="section-kicker reveal">Recurring themes</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">What the Songs Teach</h2>
+      
+      <div class="theme-grid">
+        
+        <!-- Theme 1: Virtue -->
+        <div class="glass rounded-3xl p-6 reveal flex flex-col justify-between">
+          <div>
+            <p class="section-kicker mb-2">Virtue</p>
+            <p class="text-[1.16rem] text-text-secondary mb-6 font-display italic">“What a fine Art is Masonry.”</p>
+          </div>
+          <div class="space-y-2 mt-auto">
+            <div class="audio-chip text-xs bg-[#0b0f19]/40 border border-glass-border px-3 py-1.5 rounded-full text-text font-medium truncate">
+              ▶ You People Who Laugh at Masons Draw Near
+            </div>
+            <audio controls src="songs/You People Who Laugh at Masons Draw Near.m4a" class="h-8 w-full opacity-70 hover:opacity-100 transition-opacity"></audio>
+          </div>
+        </div>
+        
+        <!-- Theme 2: Holy ground -->
+        <div class="glass rounded-3xl p-6 reveal flex flex-col justify-between">
+          <div>
+            <p class="section-kicker mb-2">Holy ground</p>
+            <p class="text-[1.16rem] text-text-secondary mb-6 font-display italic">“To mystic Paths on hallow’d Ground.”</p>
+          </div>
+          <div class="space-y-2 mt-auto">
+            <div class="audio-chip text-xs bg-[#0b0f19]/40 border border-glass-border px-3 py-1.5 rounded-full text-text font-medium truncate">
+              ▶ Once I Was Blind and Cou’d Not See
+            </div>
+            <audio controls src="songs/Once I Was Blind and Cou'd Not See.m4a" class="h-8 w-full opacity-70 hover:opacity-100 transition-opacity"></audio>
+          </div>
+        </div>
+        
+        <!-- Theme 3: Secret art -->
+        <div class="glass rounded-3xl p-6 reveal flex flex-col justify-between">
+          <div>
+            <p class="section-kicker mb-2">Secret art</p>
+            <p class="text-[1.16rem] text-text-secondary mb-6 font-display italic">“Our Tongues can’t explain what is lodg’d in our Breasts.”</p>
+          </div>
+          <div class="space-y-2 mt-auto">
+            <div class="audio-chip text-xs bg-[#0b0f19]/40 border border-glass-border px-3 py-1.5 rounded-full text-text font-medium truncate">
+              ▶ Some Folks Have with Curious Impertinence
+            </div>
+            <!-- Handled slight discrepancy in the filename spelling to ensure it links precisely -->
+            <audio controls src="songs/Some Folks Have with Curious Impertenence Strove.m4a" class="h-8 w-full opacity-70 hover:opacity-100 transition-opacity"></audio>
+          </div>
+        </div>
+        
+        <!-- Theme 4: Great Architect -->
+        <div class="glass rounded-3xl p-6 reveal flex flex-col justify-between">
+          <div>
+            <p class="section-kicker mb-2">Great Architect</p>
+            <p class="text-[1.16rem] text-text-secondary mb-6 font-display italic">“He took up his Compass with masterly Hand…”</p>
+          </div>
+          <div class="space-y-2 mt-auto">
+            <div class="audio-chip text-xs bg-[#0b0f19]/40 border border-glass-border px-3 py-1.5 rounded-full text-text font-medium truncate">
+              ▶ Come Lend Me Your Ears Loving Brethren
+            </div>
+            <audio controls src="songs/Come Lend Me Your Ears Loving Brethren Awhile.m4a" class="h-8 w-full opacity-70 hover:opacity-100 transition-opacity"></audio>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
+ <!-- SLIDE 12 -->
+  <div class="slide slide-12" data-slide="12">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:360px;height:360px;top:-75px;right:-50px;background:var(--color-accent-1);opacity:.08"></div>
+      <div class="blob" style="width:240px;height:240px;bottom:-45px;left:-20px;background:var(--color-accent-3);opacity:.07"></div>
+    </div>
+    <div class="content pb-24">
+      <p class="section-kicker reveal">Contemporary stakes</p>
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-bold mb-7 reveal">Why This Matters Now</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Card 1: Grey-out -->
+        <div class="relative overflow-hidden rounded-3xl border border-glass-border bg-cover bg-center h-full min-h-[220px] reveal" 
+             style="background-image: url('images/hourglass.jpg');">
+          <div class="absolute inset-0 bg-[#0b0f19]/80 backdrop-blur-[1px] z-0"></div>
+          
+          <!-- Changed to top-aligned layout for perfect header tracking -->
+          <div class="relative z-10 p-7 h-full flex flex-col justify-start">
+            <h3 class="text-xl font-semibold mb-3 text-white">Grey-out</h3>
+            <p class="text-text-secondary leading-relaxed text-[0.98rem]">There has been a “dying” or “grey-out” of Masonic culture.</p>
+          </div>
+        </div>
+        
+        <!-- Card 2: Untapped archive -->
+        <div class="relative overflow-hidden rounded-3xl border border-glass-border bg-cover bg-center h-full min-h-[220px] reveal" 
+             style="background-image: url('images/untapped.jpg');">
+          <div class="absolute inset-0 bg-[#0b0f19]/80 backdrop-blur-[1px] z-0"></div>
+          
+          <div class="relative z-10 p-7 h-full flex flex-col justify-start">
+            <h3 class="text-xl font-semibold mb-3 text-white">Untapped archive</h3>
+            <p class="text-text-secondary leading-relaxed text-[0.98rem]">Songbooks remain an underused source for reconstructing early Masonic thought.</p>
+          </div>
+        </div>
+        
+        <!-- Card 3: Scholarly need -->
+        <div class="relative overflow-hidden rounded-3xl border border-glass-border bg-cover bg-center h-full min-h-[220px] reveal" 
+             style="background-image: url('images/archive.jpg');">
+          <div class="absolute inset-0 bg-[#0b0f19]/80 backdrop-blur-[1px] z-0"></div>
+          
+          <div class="relative z-10 p-7 h-full flex flex-col justify-start">
+            <h3 class="text-xl font-semibold mb-3 text-white">Scholarly need</h3>
+            <p class="text-text-secondary leading-relaxed text-[0.98rem]">To understand early Freemasonry, we must study songs as seriously as histories and rituals.</p>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-13" data-slide="13">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:520px;height:520px;top:-120px;left:-120px;background:var(--color-accent-1);opacity:.14;"></div>
+      <div class="blob" style="width:320px;height:320px;bottom:-70px;right:-50px;background:var(--color-accent-2);opacity:.12;"></div>
+      <div class="blob" style="width:210px;height:210px;top:42%;right:18%;background:var(--color-accent-3);opacity:.1;"></div>
+    </div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+    <div class="content">
+      <div class="hero-emoji">🔔</div>
+      <p class="section-kicker reveal">Closing claim</p>
+      <h2 class="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold mb-6 reveal bg-linear-to-br from-accent-1 via-accent-2 to-accent-1 bg-clip-text text-transparent">Final Claim</h2>
+      <div class="glass rounded-3xl p-7 max-w-[980px] mx-auto reveal mb-5"><p class="text-[1.2rem] leading-[1.55] text-text">“The Masonic songs can be viewed as music in-or-as culture.”</p></div>
+      <div class="glass rounded-3xl p-7 max-w-[980px] mx-auto reveal"><p class="text-[1.2rem] leading-[1.55] text-text">“This music in-or-as culture represents a genuinely-invented tradition where the highest ideals of the institution, the mythology, and the principal tenets are shared and preserved for use among the participants, in perpetuity.”</p></div>
+      <p class="text-text-muted mt-6 reveal">Thank you</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav-controls" aria-label="Slide navigation">
+  <button class="nav-btn" onclick="changeSlide(-1)" aria-label="Previous slide">&#8249;</button>
+  <div class="slide-dots" id="dots"></div>
+  <button class="nav-btn" onclick="changeSlide(1)" aria-label="Next slide">&#8250;</button>
+  <span class="slide-counter" id="counter">1 / 13</span>
+  <button class="nav-btn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+</div>
+
+<script>
+let current = 1;
+const total = document.querySelectorAll('.slide').length;
+const dotsContainer = document.getElementById('dots');
+const counter = document.getElementById('counter');
+for (let i = 1; i <= total; i++) { const dot = document.createElement('div'); dot.className = 'dot' + (i === 1 ? ' active' : ''); dot.onclick = () => goToSlide(i); dotsContainer.appendChild(dot); }
+function goToSlide(n) {
+  const prev = document.querySelector('.slide.active');
+  const next = document.querySelector(`.slide[data-slide="${n}"]`);
+  if (prev) prev.classList.remove('active');
+  if (next) { next.classList.add('active'); animateSlide(next); }
+  current = n; updateNav();
+}
+function changeSlide(dir) { let next = current + dir; if (next < 1) next = total; if (next > total) next = 1; goToSlide(next); }
+function updateNav() { document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === current)); counter.textContent = current + ' / ' + total; }
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); } });
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', (e) => { const diff = touchStartX - e.changedTouches[0].clientX; if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1); });
+function animateSlide(slide) {
+  slide.querySelectorAll('.reveal').forEach((el, i) => {
+    el.style.transition = 'none';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.offsetHeight;
+    const delay = i * 0.08;
+    el.style.transition = `opacity 0.35s ease ${delay}s, transform 0.35s ease ${delay}s`;
+    el.style.opacity = '1';
+    el.style.transform = 'translateY(0px)';
+  });
+}
+document.addEventListener('mousemove', (e) => {
+  const spotlight = document.querySelector('.mouse-spotlight');
+  if (spotlight) spotlight.style.background = `radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(201,168,76,0.06), transparent 40%)`;
+});
+(function() {
+  let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+  const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+  document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+  (function tick() {
+    const ox = (mouseX - cx) / cx, oy = (mouseY - cy) / cy;
+    document.querySelectorAll('.deco-shape').forEach(shape => {
+      const speed = parseFloat(shape.dataset.speed) || 0.03;
+      shape.style.transform = `translate(${ox * speed * 100}px, ${oy * speed * 100}px)`;
+    });
+    requestAnimationFrame(tick);
+  })();
+})();
+window.initParticles = function(canvas, options) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+  const interactive = options.interactive !== false;
+  const count = options.count || (interactive ? 55 : 18);
+  let mx = -1000, my = -1000;
+  const particles = Array.from({ length: count }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, size: Math.random() * 2.5 + 0.8, alpha: Math.random() * 0.35 + 0.1 }));
+  if (interactive) {
+    canvas.addEventListener('mousemove', (e) => { const rect = canvas.getBoundingClientRect(); mx = e.clientX - rect.left; my = e.clientY - rect.top; });
+    canvas.addEventListener('mouseleave', () => { mx = -1000; my = -1000; });
+  }
+  (function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      if (interactive) {
+        const dx = p.x - mx, dy = p.y - my, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120 && dist > 0) { const force = (120 - dist) / 120 * 2; p.vx += (dx / dist) * force * 0.1; p.vy += (dy / dist) * force * 0.1; }
+      }
+      p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fillStyle = `rgba(201,168,76,${p.alpha})`; ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  })();
+};
+document.querySelectorAll('.particle-canvas').forEach(c => window.initParticles(c, { interactive: true, count: 55 }));
+document.querySelectorAll('.particle-canvas-ambient').forEach(c => window.initParticles(c, { interactive: false, count: 18 }));
+try { animateSlide(document.querySelector('.slide.active')); } catch(e) { console.warn(e); }
+</script>
+</body>
+</html>
